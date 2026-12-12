@@ -1,109 +1,283 @@
-# Studio Bella - ERP para Salao de Beleza
+# 💇‍♀️ Studio Bella — Sistema ERP de Gestão de Salão de Beleza
 
-Sistema completo de gestao para salao de beleza em PHP 8.2+ e MySQL, com site publico, agendamento online, integracao real com a API oficial do WhatsApp (Cloud API) e painel administrativo completo.
+**Sistema profissional de gerenciamento de salão de beleza, desenvolvido para otimizar atendimentos, agendamentos, controle financeiro, estoque, clientes e administração do negócio.**
 
-## Requisitos
+---
 
-- PHP 8.2+ (extensoes: pdo_mysql, curl, mbstring, fileinfo)
-- MySQL 8 / MariaDB 10.4+
-- Apache com mod_rewrite (ou Nginx equivalente)
-- Composer (opcional, apenas para autoload PSR-4 proprio)
+## 🌸 Sobre o Projeto
 
-## Instalacao
+O **Studio Bella** é um sistema ERP desenvolvido para oferecer uma solução completa de gerenciamento de salões de beleza e studios de estética.
 
-1. Copie o projeto para o servidor web (ex.: `C:\xampp\htdocs\salon-erp`).
-2. Crie o banco e importe a estrutura com dados iniciais:
-   ```
-   C:\xampp\mysql\bin\mysql.exe -u root -e "source C:/xampp/htdocs/salon-erp/database/salon_erp.sql"
-   ```
-3. Ajuste as credenciais em `.env` (baseado em `.env.example`):
-   ```
-   APP_URL=http://localhost/salon-erp/public
-   DB_HOST=127.0.0.1
-   DB_NAME=salon_erp
-   DB_USER=root
-   DB_PASS=
-   ```
-4. Acesse `http://localhost/salon-erp/public/`.
+O sistema possui uma página pública moderna, onde os clientes podem conhecer os serviços oferecidos, consultar datas e horários disponíveis e realizar agendamentos online.
 
-### Acesso inicial
+Além disso, conta com um painel administrativo completo, permitindo que o proprietário gerencie todas as operações do estabelecimento em um único ambiente.
 
-- Painel: `http://localhost/salon-erp/public/admin/login`
-- E-mail: `admin@studiobella.com.br`
-- Senha: `admin123`
+O objetivo é proporcionar organização, praticidade, controle financeiro e uma experiência profissional tanto para os clientes quanto para os administradores.
 
-Altere a senha em Configuracoes > Seguranca apos o primeiro acesso.
+## 🚀 Funcionalidades do Sistema
 
-## Funcionalidades
+### 🌐 Página Principal — Área Pública
+- Página inicial moderna e responsiva.
+- Apresentação do Studio Bella.
+- Catálogo de serviços oferecidos.
+- Tabela de preços dos procedimentos.
+- Apresentação dos profissionais.
+- Galeria de fotos.
+- Consulta de datas disponíveis.
+- Consulta de horários livres.
+- Agendamento online.
+- Integração com WhatsApp.
+- Informações de contato e localização.
+- Links para redes sociais.
 
-### Site publico
-- Home com hero, servicos em destaque, profissionais, galeria, depoimentos e CTA de agendamento.
-- Agendamento online em 4 etapas (servico -> profissional -> data/hora -> dados), com verificacao de disponibilidade em tempo real.
-- Consulta de agendamento por codigo, com alteracao e cancelamento.
-- Paginas de servicos, profissionais, galeria, contato e politica de privacidade (LGPD).
+### 📅 Módulo de Agendamentos
+- Cadastro de agendamentos.
+- Agendamento realizado pelo cliente.
+- Aprovação e confirmação pelo administrador.
+- Reagendamento e cancelamento.
+- Controle de horários disponíveis.
+- Bloqueio de horários ocupados.
+- Controle de duração dos procedimentos.
+- Histórico de atendimentos.
+- Notificações de novos agendamentos.
 
-### Painel administrativo
-- Dashboard com indicadores, graficos (Chart.js) e listas de apoio.
-- Agenda com calendario (FullCalendar), arrastar-e-soltar, filtros e conclusao de atendimento.
-- Clientes, profissionais (horarios, disponibilidade, bloqueios), servicos e categorias.
-- Produtos, estoque com movimentacoes, fornecedores e PDV de vendas.
-- Compras de fornecedores (entrada de mercadoria, custo medio, recebimento e estorno de estoque).
-- Financeiro: contas a receber, contas a pagar, despesas, caixa (abertura/fechamento) e fluxo de caixa.
-- Comissoes individuais e por periodo.
-- Fidelidade: pontos, resgates e cupons; aniversariantes do mes.
-- Relatorios gerenciais com exportacao CSV e PDF.
-- Usuarios, perfis e matriz de permissoes.
-- Configuracoes gerais, agendamento, fidelidade, LGPD, backup e logs de auditoria.
-- Gestao de conteudo do site: depoimentos e galeria.
+### 👩 Módulo de Clientes
+- Cadastro completo de clientes.
+- Nome, telefone, e-mail e endereço.
+- Histórico de atendimentos.
+- Histórico de agendamentos.
+- Preferências de serviços.
+- Observações particulares.
+- Pesquisa e filtros.
 
-### Integracao WhatsApp
-- Envio pela API oficial (Meta Cloud API) via cURL.
-- Mensagens de novo agendamento, confirmacao, cancelamento, alteracao e lembrete.
-- Todos os envios sao registrados em `notificacoes` com status (`enviado`, `erro`, `nao_configurado`).
-- Configure Phone Number ID e token em Configuracoes > WhatsApp e use o botao de teste.
+### 💅 Módulo de Serviços
+- Cadastro de serviços.
+- Categorias de procedimentos.
+- Descrição dos serviços.
+- Preços.
+- Tempo estimado de execução.
+- Ativação e desativação de serviços.
 
-## Estrutura
+### 👩‍🎨 Módulo de Funcionários e Profissionais
+- Cadastro de profissionais.
+- Especialidades.
+- Serviços realizados por profissional.
+- Horários de trabalho.
+- Controle de disponibilidade.
+- Comissões.
+- Histórico de atendimentos.
 
+### 📦 Módulo de Produtos e Estoque
+- Cadastro de produtos.
+- Categorias.
+- Fornecedores.
+- Controle de estoque.
+- Entrada e saída de produtos.
+- Estoque mínimo.
+- Alertas de reposição.
+- Histórico de movimentações.
+
+### 🏢 Módulo de Fornecedores
+- Cadastro de fornecedores.
+- Dados comerciais.
+- Telefones e contatos.
+- Endereços.
+- Histórico de compras.
+- Produtos fornecidos.
+
+### 💰 Módulo Financeiro
+- Controle de receitas.
+- Controle de despesas.
+- Fluxo de caixa.
+- Contas a pagar.
+- Contas a receber.
+- Controle de pagamentos.
+- Formas de pagamento.
+- Relatórios financeiros.
+- Fechamento diário e mensal.
+
+### 📊 Dashboard Administrativo
+- Total de clientes cadastrados.
+- Agendamentos do dia.
+- Próximos atendimentos.
+- Faturamento mensal.
+- Receitas e despesas.
+- Serviços mais procurados.
+- Desempenho dos profissionais.
+- Situação do estoque.
+- Gráficos e indicadores gerenciais.
+
+### ⚙️ Painel Administrativo
+- Gerenciamento completo do sistema.
+- Cadastro de usuários.
+- Controle de permissões.
+- Gerenciamento de clientes.
+- Gerenciamento de agendamentos.
+- Gerenciamento de serviços.
+- Gerenciamento de profissionais.
+- Controle financeiro.
+- Controle de estoque.
+- Configurações gerais.
+- Personalização da página principal.
+- Gerenciamento de informações institucionais.
+
+### 📱 Integração com WhatsApp
+- Recebimento de solicitações de agendamento.
+- Encaminhamento dos dados do agendamento ao WhatsApp do proprietário.
+- Atalho para conversar com o salão.
+- Confirmação de atendimento.
+- Comunicação com os clientes.
+
+---
+
+## 🛠️ Tecnologias Utilizadas
+
+| Tecnologia | Finalidade |
+|---|---|
+| PHP 8+ | Backend e regras de negócio |
+| MySQL | Banco de dados |
+| PDO | Conexão segura com o banco |
+| Bootstrap 5 | Interface responsiva |
+| HTML5 | Estrutura das páginas |
+| CSS3 | Estilização |
+| JavaScript | Interatividade |
+| jQuery | Manipulação de elementos |
+| AJAX | Requisições assíncronas |
+| MVC | Organização da aplicação |
+
+---
+
+## 🎨 Identidade Visual
+
+O projeto utiliza a identidade visual **Studio Bella**, com uma proposta sofisticada, feminina e elegante.
+
+- Nome: Studio Bella.
+- Segmento: Salão de Beleza.
+- Identidade visual: Preto e dourado.
+- Estilo: Moderno, elegante e profissional.
+- Interface: Responsiva para computadores, tablets e celulares.
+
+---
+
+## 🔐 Segurança do Sistema
+
+O sistema deverá contar com:
+
+- Autenticação de usuários.
+- Senhas protegidas com `password_hash()`.
+- Validação de formulários.
+- Proteção contra SQL Injection utilizando PDO.
+- Proteção contra XSS.
+- Controle de permissões.
+- Proteção das páginas administrativas.
+- Sessões seguras.
+- Registro de atividades administrativas.
+
+---
+
+## 💻 Instalação e Configuração
+
+### 1. Requisitos
+
+Para executar o sistema localmente, será necessário:
+
+- Windows 10 ou Windows 11.
+- XAMPP.
+- PHP 8 ou superior.
+- MySQL.
+- Navegador atualizado.
+
+### 2. Instalação
+
+1. Instale o XAMPP.
+2. Inicie os serviços Apache e MySQL.
+3. Copie a pasta do projeto para:
+
+`C:\xampp\htdocs\`
+
+4. Abra o phpMyAdmin:
+
+`http://localhost/phpmyadmin`
+
+5. Crie o banco de dados do projeto.
+6. Importe o arquivo SQL disponibilizado no projeto.
+7. Configure as credenciais de conexão com o banco de dados.
+8. Acesse o sistema pelo navegador:
+
+`http://localhost/nome-da-pasta-publica`
+
+**Observação:** Os nomes do banco de dados, arquivo SQL e configurações devem corresponder aos arquivos efetivamente disponibilizados no projeto.
+
+---
+
+## 📂 Organização do Projeto
+
+Estrutura sugerida para a aplicação MVC:
+
+```text
+studio-bella/
+│
+├── app/
+│   ├── Controllers/
+│   ├── Models/
+│   ├── Views/
+│   ├── Config/
+│   └── Helpers/
+│
+├── public/
+│   ├── assets/
+│   │   ├── css/
+│   │   ├── js/
+│   │   ├── img/
+│   │   └── fonts/
+│   │
+│   ├── index.php
+│   └── .htaccess
+│
+├── database/
+│   └── studio_bella.sql
+│
+├── storage/
+│   ├── uploads/
+│   └── logs/
+│
+├── README.md
+└── .gitignore
 ```
-app/
-  Controllers/   Regras de negocio por modulo
-  Core/          Router, Database, View, Auth, Csrf, Validator, etc.
-  Helpers/       Funcoes globais (url, money, settings, ...)
-  Services/      Disponibilidade, WhatsApp, Comissoes, Backup
-  Views/         Layouts, parciais, site, admin e erros
-config/          Configuracao carregada do .env
-database/        Schema e seeds (salon_erp.sql)
-public/          Document root (index.php, assets, uploads)
-routes/          Tabela de rotas
-storage/         Logs e backups (fora do document root)
-```
 
-## Seguranca
+---
 
-- CSRF global em todas as requisicoes POST.
-- Senhas com `password_hash` (bcrypt) e bloqueio apos 5 tentativas de login.
-- Permissoes por perfil (`permission:chave`) e auditoria em `logs_sistema`.
-- Uploads validados por tipo/tamanho e servidos de `public/assets/uploads` sem execucao de scripts.
-- Views escapam saida com `e()`; SQL sempre preparado via PDO.
+## 🎯 Objetivos do Projeto
 
-## Backup
+- Modernizar a administração de salões de beleza.
+- Facilitar o agendamento online.
+- Melhorar o relacionamento com os clientes.
+- Automatizar processos administrativos.
+- Organizar o controle financeiro.
+- Gerenciar produtos e fornecedores.
+- Acompanhar o desempenho dos profissionais.
+- Disponibilizar informações gerenciais em tempo real.
 
-Configuracoes > Backup gera um dump `.sql` completo em `storage/backups` sem depender de `mysqldump`, com download e exclusao pela interface.
+---
 
-## Tarefas agendadas (lembretes automaticos)
+## 📌 Projeto
 
-O script `scripts/enviar_lembretes.php` envia, via WhatsApp, lembretes para os agendamentos pendentes/confirmados do dia seguinte (ou de `--dias=N`), sem reenviar duplicados:
+**Nome:** Studio Bella  
+**Categoria:** Sistema ERP  
+**Segmento:** Gestão de Salão de Beleza  
+**Arquitetura:** MVC  
+**Backend:** PHP 8+  
+**Banco de Dados:** MySQL  
+**Frontend:** Bootstrap 5, HTML5, CSS3 e JavaScript
 
-```
-php scripts/enviar_lembretes.php
-php scripts/enviar_lembretes.php --dias=2
-```
+---
 
-No Windows, crie uma tarefa no Task Scheduler apontando para:
+## 👨‍💻 Desenvolvimento
 
-```
-C:\xampp\php\php.exe C:\xampp\htdocs\salon-erp\scripts\enviar_lembretes.php
-```
+Projeto desenvolvido para oferecer uma solução completa de gerenciamento de salão de beleza, reunindo tecnologia, organização e praticidade em uma única plataforma.
 
-Todos os envios ficam registrados em Configuracoes > Notificacoes.
-# salon-erp
+**Studio Bella — Beleza, elegância e tecnologia!** 💖
+** Desenvolvido por: Dev Evanei Freitas - William Nascimento **
+---
+
+*© 2026 Studio Bella. Todos os direitos reservados.*
