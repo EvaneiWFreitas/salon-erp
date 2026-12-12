@@ -22,11 +22,19 @@ class FinanceiroController extends Controller
     public function receber(): void
     {
         $status = (string) ($_GET['status'] ?? 'pendente');
-        $inicio = (string) ($_GET['inicio'] ?? date('Y-m-01'));
-        $fim = (string) ($_GET['fim'] ?? date('Y-m-t'));
+        $inicio = trim((string) ($_GET['inicio'] ?? ''));
+        $fim = trim((string) ($_GET['fim'] ?? ''));
 
-        $where = ['cr.vencimento BETWEEN ? AND ?'];
-        $params = [$inicio, $fim];
+        $where = [];
+        $params = [];
+        if ($inicio !== '') {
+            $where[] = 'cr.vencimento >= ?';
+            $params[] = $inicio;
+        }
+        if ($fim !== '') {
+            $where[] = 'cr.vencimento <= ?';
+            $params[] = $fim;
+        }
         if (in_array($status, ['pendente', 'paga', 'cancelado'], true)) {
             $where[] = 'cr.status = ?';
             $params[] = $status;
@@ -35,8 +43,8 @@ class FinanceiroController extends Controller
         $contas = Database::fetchAll(
             'SELECT cr.*, c.nome AS cliente_nome
                FROM contas_receber cr
-               LEFT JOIN clientes c ON c.id = cr.cliente_id
-              WHERE ' . implode(' AND ', $where) . '
+               LEFT JOIN clientes c ON c.id = cr.cliente_id'
+            . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '') . '
               ORDER BY cr.vencimento, cr.id',
             $params
         );
@@ -45,8 +53,8 @@ class FinanceiroController extends Controller
             "SELECT
                 COALESCE(SUM(CASE WHEN status = 'pendente' THEN valor END),0) AS pendente,
                 COALESCE(SUM(CASE WHEN status = 'paga' THEN valor END),0) AS pago
-             FROM contas_receber WHERE vencimento BETWEEN ? AND ?",
-            [$inicio, $fim]
+             FROM contas_receber" . $this->periodoResumo($inicio, $fim),
+            $this->periodoParams($inicio, $fim)
         );
 
         $this->view('admin/financeiro/receber', [
@@ -124,11 +132,19 @@ class FinanceiroController extends Controller
     public function pagar(): void
     {
         $status = (string) ($_GET['status'] ?? 'pendente');
-        $inicio = (string) ($_GET['inicio'] ?? date('Y-m-01'));
-        $fim = (string) ($_GET['fim'] ?? date('Y-m-t'));
+        $inicio = trim((string) ($_GET['inicio'] ?? ''));
+        $fim = trim((string) ($_GET['fim'] ?? ''));
 
-        $where = ['cp.vencimento BETWEEN ? AND ?'];
-        $params = [$inicio, $fim];
+        $where = [];
+        $params = [];
+        if ($inicio !== '') {
+            $where[] = 'cp.vencimento >= ?';
+            $params[] = $inicio;
+        }
+        if ($fim !== '') {
+            $where[] = 'cp.vencimento <= ?';
+            $params[] = $fim;
+        }
         if (in_array($status, ['pendente', 'paga', 'cancelado'], true)) {
             $where[] = 'cp.status = ?';
             $params[] = $status;
@@ -137,8 +153,8 @@ class FinanceiroController extends Controller
         $contas = Database::fetchAll(
             'SELECT cp.*, f.razao_social AS fornecedor_nome
                FROM contas_pagar cp
-               LEFT JOIN fornecedores f ON f.id = cp.fornecedor_id
-              WHERE ' . implode(' AND ', $where) . '
+               LEFT JOIN fornecedores f ON f.id = cp.fornecedor_id'
+            . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '') . '
               ORDER BY cp.vencimento, cp.id',
             $params
         );
@@ -147,8 +163,8 @@ class FinanceiroController extends Controller
             "SELECT
                 COALESCE(SUM(CASE WHEN status = 'pendente' THEN valor END),0) AS pendente,
                 COALESCE(SUM(CASE WHEN status = 'paga' THEN valor END),0) AS pago
-             FROM contas_pagar WHERE vencimento BETWEEN ? AND ?",
-            [$inicio, $fim]
+             FROM contas_pagar" . $this->periodoResumo($inicio, $fim),
+            $this->periodoParams($inicio, $fim)
         );
 
         $this->view('admin/financeiro/pagar', [
@@ -428,6 +444,85 @@ class FinanceiroController extends Controller
         $this->redirect('admin/financeiro/caixa');
     }
 
+    public function caixaDetalhes(string $id): void
+    {
+        $caixa = Database::fetch(
+            'SELECT c.*, u.nome AS usuario_nome
+               FROM caixa c
+               LEFT JOIN usuarios u ON u.id = c.usuario_id
+              WHERE c.id = ?',
+            [(int) $id]
+        );
+        if (!$caixa) {
+            $this->json(['ok' => false, 'message' => 'Caixa nao encontrado.'], 404);
+        }
+
+        $movimentos = Database::fetchAll(
+            'SELECT m.*, u.nome AS usuario_nome
+               FROM caixa_movimentos m
+               LEFT JOIN usuarios u ON u.id = m.usuario_id
+              WHERE m.caixa_id = ?
+              ORDER BY m.created_at, m.id',
+            [(int) $id]
+        );
+
+        $entradas = 0.0;
+        $saidas = 0.0;
+        foreach ($movimentos as $m) {
+            if ($m['tipo'] === 'entrada') {
+                $entradas += (float) $m['valor'];
+            } else {
+                $saidas += (float) $m['valor'];
+            }
+        }
+
+        $this->json([
+            'ok' => true,
+            'caixa' => [
+                'id' => (int) $caixa['id'],
+                'status' => $caixa['status'],
+                'usuario' => $caixa['usuario_nome'] ?: 'Sistema',
+                'abertura' => datetime_br($caixa['data_abertura']),
+                'fechamento' => $caixa['data_fechamento'] ? datetime_br($caixa['data_fechamento']) : '—',
+                'valor_abertura' => money($caixa['valor_abertura']),
+                'saldo_sistema' => money($caixa['saldo_sistema']),
+                'valor_fechamento' => money($caixa['valor_fechamento']),
+                'diferenca' => money((float) $caixa['valor_fechamento'] - (float) $caixa['saldo_sistema']),
+                'observacoes' => $caixa['observacoes'] ?: '—',
+            ],
+            'totais' => [
+                'entradas' => money($entradas),
+                'saidas' => money($saidas),
+            ],
+            'movimentos' => array_map(static fn (array $m): array => [
+                'data' => datetime_br($m['created_at']),
+                'tipo' => $m['tipo'],
+                'descricao' => $m['descricao'],
+                'forma' => $m['forma_pagamento'] ?: '—',
+                'usuario' => $m['usuario_nome'] ?: 'Sistema',
+                'valor' => money($m['valor']),
+            ], $movimentos),
+        ]);
+    }
+
+    public function excluirCaixa(string $id): void
+    {
+        $caixa = Database::fetch('SELECT * FROM caixa WHERE id = ?', [(int) $id]);
+        if (!$caixa) {
+            flash('danger', 'Caixa nao encontrado.');
+            $this->redirect('admin/financeiro/caixa');
+        }
+        if ($caixa['status'] !== 'fechado') {
+            flash('warning', 'Apenas caixas fechados podem ser excluidos do historico.');
+            $this->redirect('admin/financeiro/caixa');
+        }
+
+        Database::delete('caixa', 'id = ?', [(int) $id]);
+        Audit::log('excluir', 'caixa', 'Caixa #' . $id . ' excluido do historico');
+        flash('success', 'Registro do caixa excluido do historico.');
+        $this->redirect('admin/financeiro/caixa');
+    }
+
     public function fluxo(): void
     {
         $inicio = (string) ($_GET['inicio'] ?? date('Y-m-01'));
@@ -476,5 +571,29 @@ class FinanceiroController extends Controller
             'totalSaidas' => $totalSaidas,
             'saldo' => $totalEntradas - $totalSaidas,
         ], 'admin');
+    }
+
+    private function periodoResumo(string $inicio, string $fim): string
+    {
+        $where = [];
+        if ($inicio !== '') {
+            $where[] = 'vencimento >= ?';
+        }
+        if ($fim !== '') {
+            $where[] = 'vencimento <= ?';
+        }
+        return $where !== [] ? ' WHERE ' . implode(' AND ', $where) : '';
+    }
+
+    private function periodoParams(string $inicio, string $fim): array
+    {
+        $params = [];
+        if ($inicio !== '') {
+            $params[] = $inicio;
+        }
+        if ($fim !== '') {
+            $params[] = $fim;
+        }
+        return $params;
     }
 }

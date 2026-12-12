@@ -241,6 +241,123 @@ class ProdutoController extends Controller
         $this->redirect('admin/produtos/' . $id . '/movimentacoes');
     }
 
+    public function atualizarMovimentacao(string $id, string $movId): void
+    {
+        $mov = $this->buscarMovimentacao((int) $id, (int) $movId);
+        if (!$mov) {
+            flash('danger', 'Movimentacao nao encontrada.');
+            $this->redirect('admin/produtos');
+        }
+
+        $tipo = (string) Request::input('tipo', $mov['tipo']);
+        $quantidade = (int) Request::input('quantidade', 0);
+        $custo = (float) str_replace(',', '.', (string) Request::input('custo_unitario', '0'));
+        $motivo = trim((string) Request::input('motivo', ''));
+
+        if (!in_array($tipo, ['entrada', 'saida', 'ajuste', 'consumo'], true) || $quantidade <= 0) {
+            flash('danger', 'Informe um tipo de movimentacao e uma quantidade valida.');
+            $this->back();
+        }
+
+        try {
+            Database::transaction(function () use ($id, $mov, $tipo, $quantidade, $custo, $motivo) {
+                $base = $this->estoqueBase((int) $id);
+                Database::update('movimentacoes_estoque', [
+                    'tipo' => $tipo,
+                    'quantidade' => $quantidade,
+                    'custo_unitario' => $custo,
+                    'motivo' => $motivo !== '' ? $motivo : $mov['motivo'],
+                ], 'id = :id', ['id' => (int) $mov['id']]);
+
+                $this->aplicarSaldoRecalculado((int) $id, $base);
+            });
+        } catch (\RuntimeException $e) {
+            flash('danger', $e->getMessage());
+            $this->back();
+        }
+
+        Audit::log('editar', 'produtos', 'Movimentacao #' . $movId . ' do produto #' . $id . ' editada');
+        flash('success', 'Movimentacao atualizada e estoque recalculado.');
+        $this->redirect('admin/produtos/' . $id . '/movimentacoes');
+    }
+
+    public function excluirMovimentacao(string $id, string $movId): void
+    {
+        $mov = $this->buscarMovimentacao((int) $id, (int) $movId);
+        if (!$mov) {
+            flash('danger', 'Movimentacao nao encontrada.');
+            $this->redirect('admin/produtos');
+        }
+
+        try {
+            Database::transaction(function () use ($id, $mov) {
+                $base = $this->estoqueBase((int) $id);
+                Database::delete('movimentacoes_estoque', 'id = ?', [(int) $mov['id']]);
+
+                $this->aplicarSaldoRecalculado((int) $id, $base);
+            });
+        } catch (\RuntimeException $e) {
+            flash('danger', $e->getMessage());
+            $this->back();
+        }
+
+        Audit::log('excluir', 'produtos', 'Movimentacao #' . $movId . ' do produto #' . $id . ' excluida');
+        flash('success', 'Movimentacao excluida e estoque recalculado.');
+        $this->redirect('admin/produtos/' . $id . '/movimentacoes');
+    }
+
+    private function buscarMovimentacao(int $produtoId, int $movId): ?array
+    {
+        if (!Database::fetch('SELECT id FROM produtos WHERE id = ?', [$produtoId])) {
+            return null;
+        }
+        return Database::fetch(
+            'SELECT * FROM movimentacoes_estoque WHERE id = ? AND produto_id = ?',
+            [$movId, $produtoId]
+        );
+    }
+
+    /**
+     * Diferenca entre o estoque atual e o saldo reconstruido pelo historico de movimentacoes.
+     * Absorve eventuais cargas iniciais que nao geraram movimentacao.
+     */
+    private function estoqueBase(int $produtoId): int
+    {
+        $atual = (int) Database::fetchColumn('SELECT estoque FROM produtos WHERE id = ? FOR UPDATE', [$produtoId]);
+        return $atual - $this->replayEstoque($produtoId);
+    }
+
+    private function replayEstoque(int $produtoId): int
+    {
+        $saldo = 0;
+        $movs = Database::fetchAll(
+            'SELECT tipo, quantidade FROM movimentacoes_estoque WHERE produto_id = ? ORDER BY created_at, id',
+            [$produtoId]
+        );
+        foreach ($movs as $m) {
+            $q = (int) $m['quantidade'];
+            $saldo = match ($m['tipo']) {
+                'entrada' => $saldo + $q,
+                'saida', 'consumo' => $saldo - $q,
+                'ajuste' => $q,
+                default => $saldo,
+            };
+        }
+        return $saldo;
+    }
+
+    private function aplicarSaldoRecalculado(int $produtoId, int $base): void
+    {
+        $novoSaldo = $base + $this->replayEstoque($produtoId);
+        if ($novoSaldo < 0) {
+            throw new \RuntimeException('A operacao deixaria o estoque negativo (saldo resultante: ' . $novoSaldo . '). Ajuste a quantidade ou registre uma entrada antes.');
+        }
+        Database::update('produtos', [
+            'estoque' => $novoSaldo,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ], 'id = :id', ['id' => $produtoId]);
+    }
+
     public function storeCategoria(): void
     {
         $nome = trim((string) Request::input('nome', ''));

@@ -15,11 +15,17 @@ $isActive = static function (array $prefixes) use ($path): bool {
     return false;
 };
 $u = auth_user();
+$nomeSalao = (string) setting('salon_nome', 'Studio Bella');
+$logoMenu = (string) setting('salon_logo', '');
 ?>
 <aside class="admin-sidebar">
     <div class="sidebar-brand">
-        <span class="brand-mark">B</span>
-        <span><?= e(setting('salon_nome', 'Studio Bella')) ?></span>
+        <?php if ($logoMenu !== ''): ?>
+            <img src="<?= e(upload_url($logoMenu)) ?>" alt="<?= e($nomeSalao) ?>" class="sidebar-logo">
+        <?php else: ?>
+            <span class="brand-mark">B</span>
+        <?php endif; ?>
+        <span><?= e($nomeSalao) ?></span>
     </div>
     <div class="sidebar-scroll">
         <a class="sidebar-link <?= $isActive(['/admin']) ? 'active' : '' ?>" href="<?= url('admin') ?>">
@@ -129,8 +135,11 @@ $u = auth_user();
                 </a>
             <?php endif; ?>
             <?php if (can('configuracoes.ver')): ?>
-                <a class="sidebar-link <?= $isActive(['/admin/configuracoes']) && !$isActive(['/admin/configuracoes/whatsapp']) && !$isActive(['/admin/configuracoes/notificacoes']) && !$isActive(['/admin/configuracoes/logs']) && !$isActive(['/admin/configuracoes/horarios']) ? 'active' : '' ?>" href="<?= url('admin/configuracoes') ?>">
+                <a class="sidebar-link <?= $isActive(['/admin/configuracoes']) && !$isActive(['/admin/configuracoes/identidade']) && !$isActive(['/admin/configuracoes/whatsapp']) && !$isActive(['/admin/configuracoes/notificacoes']) && !$isActive(['/admin/configuracoes/logs']) && !$isActive(['/admin/configuracoes/horarios']) ? 'active' : '' ?>" href="<?= url('admin/configuracoes') ?>">
                     <i class="bi bi-gear"></i> Configuracoes
+                </a>
+                <a class="sidebar-link <?= $isActive(['/admin/configuracoes/identidade']) ? 'active' : '' ?>" href="<?= url('admin/configuracoes/identidade') ?>">
+                    <i class="bi bi-palette"></i> Identidade Visual
                 </a>
                 <a class="sidebar-link <?= $isActive(['/admin/configuracoes/horarios']) ? 'active' : '' ?>" href="<?= url('admin/configuracoes/horarios') ?>">
                     <i class="bi bi-clock"></i> Horarios

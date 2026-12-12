@@ -23,7 +23,7 @@ $statusInfo = [
             <div class="stat-icon bg-warning-soft"><i class="bi bi-hourglass-split"></i></div>
             <div>
                 <div class="stat-value"><?= money($resumo['pendente'] ?? 0) ?></div>
-                <div class="stat-label">Pendente no periodo</div>
+                <div class="stat-label">Pendente</div>
             </div>
         </div>
     </div>
@@ -32,7 +32,7 @@ $statusInfo = [
             <div class="stat-icon bg-success-soft"><i class="bi bi-check2-circle"></i></div>
             <div>
                 <div class="stat-value"><?= money($resumo['pago'] ?? 0) ?></div>
-                <div class="stat-label">Recebido no periodo</div>
+                <div class="stat-label">Recebido</div>
             </div>
         </div>
     </div>

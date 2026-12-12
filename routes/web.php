@@ -80,6 +80,7 @@ Router::get('/admin/agendamentos/{id}/concluir', 'AgendamentoController@formConc
 Router::get('/admin/agendamentos/{id}', 'AgendamentoController@show', ['auth', 'permission:agendamentos.ver']);
 Router::post('/admin/agendamentos/{id}', 'AgendamentoController@update', ['auth', 'permission:agendamentos.gerenciar']);
 Router::post('/admin/agendamentos/{id}/status', 'AgendamentoController@status', ['auth', 'permission:agendamentos.gerenciar']);
+Router::post('/admin/agendamentos/{id}/excluir', 'AgendamentoController@delete', ['auth', 'permission:agendamentos.gerenciar']);
 Router::post('/admin/agendamentos/{id}/mover', 'AgendamentoController@mover', ['auth', 'permission:agendamentos.gerenciar']);
 Router::post('/admin/agendamentos/{id}/concluir', 'AgendamentoController@concluir', ['auth', 'permission:agendamentos.gerenciar']);
 Router::post('/admin/agendamentos/{id}/lembrete', 'AgendamentoController@lembrete', ['auth', 'permission:agendamentos.gerenciar']);
@@ -98,6 +99,8 @@ Router::post('/admin/produtos/vendas/{id}/cancelar', 'ProdutoController@cancelar
 Router::get('/admin/produtos/vendas/{id}', 'ProdutoController@showVenda', ['auth', 'permission:produtos.ver']);
 Router::get('/admin/produtos/{id}/movimentacoes', 'ProdutoController@movimentacoes', ['auth', 'permission:produtos.ver']);
 Router::post('/admin/produtos/{id}/movimentar', 'ProdutoController@movimentar', ['auth', 'permission:produtos.gerenciar']);
+Router::post('/admin/produtos/{id}/movimentacoes/{movId}/editar', 'ProdutoController@atualizarMovimentacao', ['auth', 'permission:produtos.gerenciar']);
+Router::post('/admin/produtos/{id}/movimentacoes/{movId}/excluir', 'ProdutoController@excluirMovimentacao', ['auth', 'permission:produtos.gerenciar']);
 Router::get('/admin/produtos/{id}/editar', 'ProdutoController@edit', ['auth', 'permission:produtos.gerenciar']);
 Router::post('/admin/produtos/{id}', 'ProdutoController@update', ['auth', 'permission:produtos.gerenciar']);
 Router::post('/admin/produtos/{id}/excluir', 'ProdutoController@delete', ['auth', 'permission:produtos.gerenciar']);
@@ -134,6 +137,8 @@ Router::post('/admin/financeiro/despesas/{id}/excluir', 'FinanceiroController@ex
 Router::get('/admin/financeiro/caixa', 'FinanceiroController@caixa', ['auth', 'permission:financeiro.ver']);
 Router::post('/admin/financeiro/caixa/abrir', 'FinanceiroController@abrirCaixa', ['auth', 'permission:financeiro.gerenciar']);
 Router::post('/admin/financeiro/caixa/fechar', 'FinanceiroController@fecharCaixa', ['auth', 'permission:financeiro.gerenciar']);
+Router::get('/admin/financeiro/caixa/{id}/detalhes', 'FinanceiroController@caixaDetalhes', ['auth', 'permission:financeiro.ver']);
+Router::post('/admin/financeiro/caixa/{id}/excluir', 'FinanceiroController@excluirCaixa', ['auth', 'permission:financeiro.gerenciar']);
 Router::get('/admin/financeiro/fluxo', 'FinanceiroController@fluxo', ['auth', 'permission:financeiro.ver']);
 
 // ============================ COMISSOES ============================
@@ -169,6 +174,9 @@ Router::post('/admin/usuarios/{id}/excluir', 'UsuarioController@delete', ['auth'
 Router::get('/admin/configuracoes', 'ConfiguracaoController@index', ['auth', 'permission:configuracoes.ver']);
 Router::post('/admin/configuracoes/salvar', 'ConfiguracaoController@salvar', ['auth', 'permission:configuracoes.gerenciar']);
 Router::post('/admin/configuracoes/senha', 'ConfiguracaoController@alterarSenha', ['auth']);
+Router::get('/admin/configuracoes/identidade', 'ConfiguracaoController@identidade', ['auth', 'permission:configuracoes.ver']);
+Router::post('/admin/configuracoes/identidade', 'ConfiguracaoController@salvarIdentidade', ['auth', 'permission:configuracoes.gerenciar']);
+Router::post('/admin/configuracoes/identidade/remover', 'ConfiguracaoController@removerIdentidade', ['auth', 'permission:configuracoes.gerenciar']);
 Router::get('/admin/configuracoes/whatsapp', 'ConfiguracaoController@whatsapp', ['auth', 'permission:configuracoes.ver']);
 Router::post('/admin/configuracoes/whatsapp/salvar', 'ConfiguracaoController@salvarWhatsapp', ['auth', 'permission:configuracoes.gerenciar']);
 Router::post('/admin/configuracoes/whatsapp/testar', 'ConfiguracaoController@testarWhatsapp', ['auth', 'permission:configuracoes.gerenciar']);

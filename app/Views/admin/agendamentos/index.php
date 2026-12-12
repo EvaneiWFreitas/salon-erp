@@ -54,17 +54,31 @@ $statusMap = agendamento_status_map();
             </div>
             <div class="card-body py-2" style="max-height:720px;overflow-y:auto">
                 <?php foreach ($hoje as $a): ?>
-                    <a href="<?= url('admin/agendamentos/' . $a['id']) ?>" class="d-flex gap-2 py-2 border-bottom text-decoration-none text-reset">
-                        <div class="text-center" style="min-width:52px">
-                            <div class="fw-bold text-primary"><?= hora_br($a['hora_inicio']) ?></div>
-                            <div class="text-muted-2" style="font-size:.68rem"><?= hora_br($a['hora_fim']) ?></div>
-                        </div>
-                        <div class="flex-grow-1">
-                            <div class="fw-semibold" style="font-size:.88rem"><?= e($a['cliente_nome']) ?></div>
-                            <div class="text-muted-2" style="font-size:.76rem"><?= e($a['servico_nome']) ?> &middot; <?= e($a['profissional_nome']) ?></div>
-                        </div>
-                        <div class="align-self-center"><?= status_badge($a['status']) ?></div>
-                    </a>
+                    <div class="d-flex gap-2 py-2 border-bottom align-items-center">
+                        <a href="<?= url('admin/agendamentos/' . $a['id']) ?>" class="d-flex gap-2 flex-grow-1 text-decoration-none text-reset">
+                            <div class="text-center" style="min-width:52px">
+                                <div class="fw-bold text-primary"><?= hora_br($a['hora_inicio']) ?></div>
+                                <div class="text-muted-2" style="font-size:.68rem"><?= hora_br($a['hora_fim']) ?></div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold" style="font-size:.88rem"><?= e($a['cliente_nome']) ?></div>
+                                <div class="text-muted-2" style="font-size:.76rem"><?= e($a['servico_nome']) ?> &middot; <?= e($a['profissional_nome']) ?></div>
+                            </div>
+                            <div class="align-self-center"><?= status_badge($a['status']) ?></div>
+                        </a>
+                        <?php if (can('agendamentos.gerenciar')): ?>
+                            <?php
+                            $avisoExclusao = 'Excluir o agendamento de ' . $a['cliente_nome'] . ' (' . hora_br($a['hora_inicio']) . ')?';
+                            if ($a['status'] === 'concluido') {
+                                $avisoExclusao .= ' O atendimento e os registros financeiros vinculados continuarao no sistema.';
+                            }
+                            ?>
+                            <form method="post" action="<?= url('admin/agendamentos/' . $a['id'] . '/excluir') ?>" data-confirm="<?= e($avisoExclusao) ?>">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Excluir agendamento"><i class="bi bi-trash"></i></button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                 <?php endforeach; ?>
                 <?php if (!$hoje): ?>
                     <div class="text-muted-2 py-4 text-center">Nenhum agendamento para hoje.</div>

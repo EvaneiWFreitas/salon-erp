@@ -32,8 +32,9 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                             <?= csrf_field() ?>
 
                             <div class="booking-pane active" data-pane="1">
-                                <h2 class="h5 mb-1">Qual servico voce deseja?</h2>
-                                <p class="text-muted-2 mb-3">Selecione uma categoria para filtrar ou escolha direto da lista.</p>
+                                <div class="mt-3"></div>
+                                <h2 class="h5 mb-1 text-center">Qual servico voce deseja?</h2>
+                                <p class="text-muted-2 mb-3 text-center">Selecione uma categoria para filtrar ou escolha direto da lista.</p>
                                 <div class="mb-3">
                                     <label class="form-label" for="categoria_id">Categoria</label>
                                     <select class="form-select" id="categoria_id" name="categoria_id">
@@ -46,28 +47,29 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                             </div>
 
                             <div class="booking-pane" data-pane="2">
-                                <h2 class="h5 mb-1">Com quem voce quer ser atendida?</h2>
-                                <p class="text-muted-2 mb-3">Mostramos apenas profissionais habilitadas para o servico escolhido.</p>
+                                <div class="mt-3"></div>
+                                <h2 class="h5 mb-1 text-center">Com quem voce quer ser atendida?</h2>
+                                <p class="text-muted-2 mb-3 text-center">Mostramos apenas profissionais habilitadas para o servico escolhido.</p>
                                 <div class="choice-grid" data-profissionais-grid>
                                     <div class="text-muted-2">Selecione um servico na etapa anterior.</div>
                                 </div>
                             </div>
 
                             <div class="booking-pane" data-pane="3">
-                                <h2 class="h5 mb-1">Escolha a data e o horario</h2>
-                                <p class="text-muted-2 mb-3">Os horarios indisponiveis ja aparecem bloqueados.</p>
+                                <h2 class="h5 mb-1 ml-3">Escolha a data e o horario</h2>
+                                <p class="text-muted-2 mb-3 ml-3">Os horarios indisponiveis ja aparecem bloqueados.</p>
                                 <div class="row g-3 align-items-end mb-3">
                                     <div class="col-sm-6">
-                                        <label class="form-label" for="data">Data</label>
+                                        <label class="form-label ml-3" for="data">Data</label>
                                         <input type="date" class="form-control" id="data" name="data">
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="form-text mt-0">Atendimento de acordo com a disponibilidade da profissional.</div>
+                                        <div class="form-text ml-3 mt-0">Atendimento de acordo com a disponibilidade da profissional.</div>
                                     </div>
                                 </div>
-                                <label class="form-label">Horarios disponiveis</label>
+                                <label class="form-label ml-3">Horarios disponiveis</label>
                                 <div class="slot-grid" data-slots>
-                                    <div class="text-muted-2">Selecione a data para ver os horarios.</div>
+                                    <div class="text-muted-2 ml-3">Selecione a data para ver os horarios.</div>
                                 </div>
                             </div>
 

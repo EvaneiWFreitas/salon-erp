@@ -43,9 +43,8 @@ $v = function (string $chave, $padrao = '') use ($cfg) {
                                     <input type="text" class="form-control" name="salon_slogan" value="<?= e($v('salon_slogan')) ?>">
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label">Logotipo</label>
-                                    <input type="file" class="form-control" name="salon_logo" accept="image/*">
-                                    <?php if ($v('salon_logo') !== ''): ?><div class="form-text">Logotipo atual configurado.</div><?php endif; ?>
+                                    <label class="form-label">Logotipo e icone do navegador</label>
+                                    <div class="form-text mb-0">Gerenciados em <a href="<?= url('admin/configuracoes/identidade') ?>">Identidade Visual</a>.</div>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Sobre o salao</label>

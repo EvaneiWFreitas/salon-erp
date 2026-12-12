@@ -17,6 +17,7 @@ $logo = (string) setting('salon_logo', '');
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <link href="<?= asset('css/app.css') ?>" rel="stylesheet">
+    <?php require BASE_PATH . '/app/Views/partials/favicon.php'; ?>
 </head>
 <body class="admin-body">
     <?php require BASE_PATH . '/app/Views/partials/sidebar.php'; ?>

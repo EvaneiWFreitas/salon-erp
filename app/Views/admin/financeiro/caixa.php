@@ -125,6 +125,7 @@ $saldoPrevisto = $caixaAberto ? (float) $caixaAberto['valor_abertura'] + (float)
                         <th class="text-end">Saldo sistema</th>
                         <th class="text-end">Informado</th>
                         <th class="text-end">Diferenca</th>
+                        <th class="text-end">Acoes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -138,6 +139,18 @@ $saldoPrevisto = $caixaAberto ? (float) $caixaAberto['valor_abertura'] + (float)
                         <td class="text-end"><?= money($h['saldo_sistema']) ?></td>
                         <td class="text-end"><?= money($h['valor_fechamento']) ?></td>
                         <td class="text-end <?= $dif < 0 ? 'text-danger' : ($dif > 0 ? 'text-success' : '') ?>"><?= money($dif) ?></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-primary" title="Visualizar"
+                                    data-bs-toggle="modal" data-bs-target="#modalVerCaixa" data-caixa-id="<?= (int) $h['id'] ?>">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <?php if (can('financeiro.gerenciar')): ?>
+                                <form method="post" action="<?= url('admin/financeiro/caixa/' . $h['id'] . '/excluir') ?>" class="d-inline" data-confirm="Excluir o registro do caixa #<?= (int) $h['id'] ?>? As movimentacoes vinculadas a ele tambem serao removidas.">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -175,3 +188,113 @@ $saldoPrevisto = $caixaAberto ? (float) $caixaAberto['valor_abertura'] + (float)
         </div>
     </div>
 <?php endif; ?>
+
+<div class="modal fade" id="modalVerCaixa" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Caixa <span id="verCaixaId"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" id="verCaixaErro"></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6 col-lg-3"><div class="summary-tile"><span class="lbl">Abertura</span><span class="val" id="verCaixaAbertura">—</span></div></div>
+                    <div class="col-sm-6 col-lg-3"><div class="summary-tile"><span class="lbl">Entradas</span><span class="val text-success" id="verCaixaEntradas">—</span></div></div>
+                    <div class="col-sm-6 col-lg-3"><div class="summary-tile"><span class="lbl">Saidas</span><span class="val text-danger" id="verCaixaSaidas">—</span></div></div>
+                    <div class="col-sm-6 col-lg-3"><div class="summary-tile"><span class="lbl">Informado</span><span class="val" id="verCaixaInformado">—</span></div></div>
+                </div>
+                <dl class="row detail-list">
+                    <dt class="col-sm-4">Usuario</dt><dd class="col-sm-8" id="verCaixaUsuario">—</dd>
+                    <dt class="col-sm-4">Abertura</dt><dd class="col-sm-8" id="verCaixaDataAbertura">—</dd>
+                    <dt class="col-sm-4">Fechamento</dt><dd class="col-sm-8" id="verCaixaFechamento">—</dd>
+                    <dt class="col-sm-4">Saldo do sistema</dt><dd class="col-sm-8" id="verCaixaSaldoSistema">—</dd>
+                    <dt class="col-sm-4">Diferenca</dt><dd class="col-sm-8" id="verCaixaDiferenca">—</dd>
+                    <dt class="col-sm-4">Observacoes</dt><dd class="col-sm-8 mb-0" id="verCaixaObservacoes">—</dd>
+                </dl>
+                <h6 class="mt-4 mb-2"><i class="bi bi-list-ul me-1"></i>Movimentacoes do caixa</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Descricao</th><th>Forma</th><th>Usuario</th><th class="text-end">Valor</th></tr></thead>
+                        <tbody id="verCaixaMovimentos"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalCaixa = document.getElementById('modalVerCaixa');
+    if (!modalCaixa) return;
+
+    const caixaBase = <?= json_encode(url('admin/financeiro/caixa')) ?>;
+    const setText = function (id, valor) {
+        document.getElementById(id).textContent = valor;
+    };
+
+    modalCaixa.addEventListener('show.bs.modal', async function (event) {
+        const id = event.relatedTarget.getAttribute('data-caixa-id');
+        setText('verCaixaId', '#' + id);
+        document.getElementById('verCaixaErro').classList.add('d-none');
+        document.getElementById('verCaixaMovimentos').innerHTML = '';
+
+        const res = await Salon.request(caixaBase + '/' + id + '/detalhes');
+        if (!res.ok || !res.data.ok) {
+            const erro = document.getElementById('verCaixaErro');
+            erro.textContent = (res.data && res.data.message) || 'Nao foi possivel carregar os detalhes.';
+            erro.classList.remove('d-none');
+            return;
+        }
+
+        const c = res.data.caixa;
+        setText('verCaixaAbertura', c.valor_abertura);
+        setText('verCaixaEntradas', res.data.totais.entradas);
+        setText('verCaixaSaidas', res.data.totais.saidas);
+        setText('verCaixaInformado', c.valor_fechamento);
+        setText('verCaixaUsuario', c.usuario);
+        setText('verCaixaDataAbertura', c.abertura);
+        setText('verCaixaFechamento', c.fechamento);
+        setText('verCaixaSaldoSistema', c.saldo_sistema);
+        setText('verCaixaDiferenca', c.diferenca);
+        setText('verCaixaObservacoes', c.observacoes);
+
+        const tbody = document.getElementById('verCaixaMovimentos');
+        if (res.data.movimentos.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 6;
+            td.className = 'text-center text-muted-2 py-3';
+            td.textContent = 'Nenhuma movimentacao registrada neste caixa.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+        }
+
+        res.data.movimentos.forEach(function (m) {
+            const tr = document.createElement('tr');
+            const valores = [
+                m.data,
+                m.tipo === 'entrada' ? 'Entrada' : 'Saida',
+                m.descricao,
+                m.forma,
+                m.usuario,
+                (m.tipo === 'entrada' ? '+ ' : '- ') + m.valor
+            ];
+            valores.forEach(function (valor, index) {
+                const td = document.createElement('td');
+                td.textContent = valor;
+                if (index === 5) {
+                    td.className = 'text-end fw-semibold ' + (m.tipo === 'entrada' ? 'text-success' : 'text-danger');
+                }
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+    });
+});
+</script>

@@ -121,6 +121,73 @@ class ConfiguracaoController extends Controller
         $this->redirect('admin/configuracoes#tab-seguranca');
     }
 
+    public function identidade(): void
+    {
+        $this->view('admin/configuracoes/identidade', [
+            'titulo' => 'Identidade Visual',
+            'cfg' => settings(),
+        ], 'admin');
+    }
+
+    public function salvarIdentidade(): void
+    {
+        $campos = [
+            'salon_logo' => 'Logotipo',
+            'salon_favicon' => 'Icone do navegador',
+        ];
+
+        $enviados = [];
+        foreach ($campos as $campo => $rotulo) {
+            $arquivo = Request::file($campo);
+            if (!$arquivo || ($arquivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+
+            try {
+                $anterior = (string) setting($campo, '');
+                $path = upload_file($arquivo, 'config');
+                if ($path !== null) {
+                    if ($anterior !== '') {
+                        delete_upload($anterior);
+                    }
+                    $this->upsert($campo, $path, 'geral');
+                    $enviados[] = $rotulo;
+                }
+            } catch (\Throwable $e) {
+                flash('danger', 'Falha no upload de "' . $rotulo . '": ' . $e->getMessage());
+                $this->redirect('admin/configuracoes/identidade');
+            }
+        }
+
+        if ($enviados === []) {
+            flash('warning', 'Selecione uma imagem para enviar.');
+            $this->redirect('admin/configuracoes/identidade');
+        }
+
+        Audit::log('editar', 'configuracoes', 'Identidade visual atualizada: ' . implode(', ', $enviados));
+        flash('success', 'Identidade visual atualizada com sucesso.');
+        $this->redirect('admin/configuracoes/identidade');
+    }
+
+    public function removerIdentidade(): void
+    {
+        $campo = (string) Request::input('campo', '');
+        if (!in_array($campo, ['salon_logo', 'salon_favicon'], true)) {
+            flash('danger', 'Item de identidade visual invalido.');
+            $this->redirect('admin/configuracoes/identidade');
+        }
+
+        $atual = (string) setting($campo, '');
+        if ($atual !== '') {
+            delete_upload($atual);
+            $this->upsert($campo, '', 'geral');
+        }
+
+        Audit::log('excluir', 'configuracoes', 'Identidade visual removida: ' . $campo);
+        flash('success', 'Imagem removida com sucesso.');
+        $this->redirect('admin/configuracoes/identidade');
+    }
+
     public function whatsapp(): void
     {
         $notificacoes = Database::fetchAll(

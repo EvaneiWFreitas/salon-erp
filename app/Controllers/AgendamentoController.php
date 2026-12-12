@@ -331,6 +331,21 @@ class AgendamentoController extends Controller
         $this->back();
     }
 
+    public function delete(string $id): void
+    {
+        $agendamento = $this->detalhe((int) $id);
+        if (!$agendamento) {
+            flash('danger', 'Agendamento nao encontrado.');
+            $this->redirect('admin/agendamentos');
+        }
+
+        Database::query('DELETE FROM agendamentos WHERE id = ?', [(int) $id]);
+
+        Audit::log('excluir', 'agendamentos', 'Agendamento #' . $id . ' (' . $agendamento['codigo'] . ' - ' . $agendamento['cliente_nome'] . ') excluido');
+        flash('success', 'Agendamento excluido com sucesso.');
+        $this->back();
+    }
+
     public function mover(string $id): void
     {
         $agendamento = Database::fetch('SELECT * FROM agendamentos WHERE id = ?', [(int) $id]);
