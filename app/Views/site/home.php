@@ -2,12 +2,20 @@
 $heroTitulo = (string) setting('salon_hero_titulo', 'Realce a sua beleza com quem entende');
 $heroSub = (string) setting('salon_hero_subtitulo', 'Tratamentos exclusivos, profissionais especializados e um ambiente pensado para o seu bem-estar.');
 $whatsapp = (string) setting('salon_whatsapp', '');
+$heroFundos = $heroFundos ?? [];
 $servicosDestaque = array_slice($servicos, 0, 6);
 $proDestaque = array_slice($profissionais, 0, 4);
 ?>
-<section class="hero">
+<section class="hero<?= $heroFundos ? ' hero-com-fundo' : '' ?>">
+    <?php if ($heroFundos): ?>
+        <div class="hero-bg" data-hero-bg aria-hidden="true">
+            <?php foreach ($heroFundos as $i => $fundo): ?>
+                <div class="hero-bg-slide<?= $i === 0 ? ' active' : '' ?>" style="background-image:url('<?= e(upload_url($fundo['imagem'])) ?>')"></div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
     <div class="container">
-        <div class="row align-items-center g-5">
+        <div class="row align-items-center g-4 g-lg-5">
             <div class="col-lg-6">
                 <span class="hero-eyebrow"><i class="bi bi-stars"></i> <?= e(setting('salon_slogan', 'Beleza que transforma')) ?></span>
                 <h1 class="hero-title mt-3"><?= e($heroTitulo) ?></h1>
@@ -24,7 +32,32 @@ $proDestaque = array_slice($profissionais, 0, 4);
             </div>
             <div class="col-lg-6">
                 <div class="hero-art">
-                    <?php if (!empty($galeria[0])): ?>
+                    <?php if (!empty($carrossel)): $multiSlide = count($carrossel) > 1; ?>
+                        <div id="heroCarousel" class="carousel slide carousel-fade hero-carousel"<?= $multiSlide ? ' data-bs-ride="carousel" data-bs-interval="4500"' : '' ?>>
+                            <div class="carousel-inner">
+                                <?php foreach ($carrossel as $i => $slide): ?>
+                                    <div class="carousel-item <?= $i === 0 ? 'active' : '' ?>">
+                                        <img src="<?= e(upload_url($slide['imagem'])) ?>" alt="<?= e($slide['titulo'] ?: 'Estudio de beleza') ?>" loading="<?= $i === 0 ? 'eager' : 'lazy' ?>">
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php if ($multiSlide): ?>
+                                <div class="carousel-indicators">
+                                    <?php foreach ($carrossel as $i => $slide): ?>
+                                        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="<?= $i ?>" class="<?= $i === 0 ? 'active' : '' ?>" aria-label="Slide <?= $i + 1 ?>"<?= $i === 0 ? ' aria-current="true"' : '' ?>></button>
+                                    <?php endforeach; ?>
+                                </div>
+                                <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Anterior</span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Proximo</span>
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    <?php elseif (!empty($galeria[0])): ?>
                         <img src="<?= e(upload_url($galeria[0]['imagem'])) ?>" alt="<?= e($galeria[0]['titulo'] ?? 'Estudio') ?>" class="hero-art-img">
                     <?php endif; ?>
                     <div class="art-badge"><i class="bi bi-star-fill text-warning me-1"></i> Qualidade premiada</div>

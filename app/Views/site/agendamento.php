@@ -30,9 +30,9 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                     <div class="booking-card">
                         <form data-booking-form method="post" action="<?= url('agendamento') ?>">
                             <?= csrf_field() ?>
+                            <div class="booking-body">
 
                             <div class="booking-pane active" data-pane="1">
-                                <div class="mt-3"></div>
                                 <h2 class="h5 mb-1 text-center">Qual servico voce deseja?</h2>
                                 <p class="text-muted-2 mb-3 text-center">Selecione uma categoria para filtrar ou escolha direto da lista.</p>
                                 <div class="mb-3">
@@ -47,7 +47,6 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                             </div>
 
                             <div class="booking-pane" data-pane="2">
-                                <div class="mt-3"></div>
                                 <h2 class="h5 mb-1 text-center">Com quem voce quer ser atendida?</h2>
                                 <p class="text-muted-2 mb-3 text-center">Mostramos apenas profissionais habilitadas para o servico escolhido.</p>
                                 <div class="choice-grid" data-profissionais-grid>
@@ -56,20 +55,23 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                             </div>
 
                             <div class="booking-pane" data-pane="3">
-                                <h2 class="h5 mb-1 ml-3">Escolha a data e o horario</h2>
-                                <p class="text-muted-2 mb-3 ml-3">Os horarios indisponiveis ja aparecem bloqueados.</p>
+                                <h2 class="h5 mb-1">Escolha a data e o horario</h2>
+                                <p class="text-muted-2 mb-3">Os horarios indisponiveis ja aparecem bloqueados.</p>
                                 <div class="row g-3 align-items-end mb-3">
                                     <div class="col-sm-6">
-                                        <label class="form-label ml-3" for="data">Data</label>
+                                        <label class="form-label" for="data">Data</label>
                                         <input type="date" class="form-control" id="data" name="data">
                                     </div>
                                     <div class="col-sm-6">
-                                        <div class="form-text ml-3 mt-0">Atendimento de acordo com a disponibilidade da profissional.</div>
+                                        <div class="form-text mt-0">Atendimento de acordo com a disponibilidade da profissional.</div>
                                     </div>
                                 </div>
-                                <label class="form-label ml-3">Horarios disponiveis</label>
-                                <div class="slot-grid" data-slots>
-                                    <div class="text-muted-2 ml-3">Selecione a data para ver os horarios.</div>
+                                <div class="slots-head">
+                                    <span class="form-label mb-0">Horarios disponiveis</span>
+                                    <span class="slots-legend" data-slot-legend></span>
+                                </div>
+                                <div class="slots-panel" data-slots>
+                                    <div class="slots-empty"><i class="bi bi-calendar3"></i><span>Selecione a data para ver os horarios.</span></div>
                                 </div>
                             </div>
 
@@ -116,6 +118,7 @@ $whatsapp = (string) setting('salon_whatsapp', '');
                                 <button type="button" class="btn btn-outline-primary btn-pill" data-back><i class="bi bi-arrow-left me-1"></i> Voltar</button>
                                 <button type="button" class="btn btn-primary btn-pill" data-next>Continuar <i class="bi bi-arrow-right ms-1"></i></button>
                                 <button type="submit" class="btn btn-primary btn-pill" data-submit><i class="bi bi-check2-circle me-1"></i> Confirmar agendamento</button>
+                            </div>
                             </div>
                         </form>
                     </div>

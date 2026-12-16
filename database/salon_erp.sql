@@ -10,6 +10,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS logs_sistema;
 DROP TABLE IF EXISTS notificacoes;
+DROP TABLE IF EXISTS hero_backgrounds;
+DROP TABLE IF EXISTS carrossel;
 DROP TABLE IF EXISTS galeria;
 DROP TABLE IF EXISTS depoimentos;
 DROP TABLE IF EXISTS fidelidade;
@@ -548,6 +550,24 @@ CREATE TABLE galeria (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+CREATE TABLE carrossel (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(160) NULL,
+  imagem VARCHAR(255) NOT NULL,
+  ordem INT NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE hero_backgrounds (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(160) NULL,
+  imagem VARCHAR(255) NOT NULL,
+  ordem INT NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
 CREATE TABLE notificacoes (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   agendamento_id INT UNSIGNED NULL,
@@ -887,6 +907,12 @@ INSERT INTO depoimentos (nome, texto, nota, aprovado) VALUES
 ('Patricia Santos','A maquiagem durou a festa inteira e recebi elogios a noite toda. Super recomendo!',5,1);
 
 INSERT INTO galeria (titulo, imagem, ordem, ativo) VALUES
+('Cabelo iluminado','galeria/seed1.svg',1,1),
+('Unhas elegantes','galeria/seed2.svg',2,1),
+('Maquiagem sofisticada','galeria/seed3.svg',3,1),
+('Espaco do estudio','galeria/seed4.svg',4,1);
+
+INSERT INTO carrossel (titulo, imagem, ordem, ativo) VALUES
 ('Cabelo iluminado','galeria/seed1.svg',1,1),
 ('Unhas elegantes','galeria/seed2.svg',2,1),
 ('Maquiagem sofisticada','galeria/seed3.svg',3,1),

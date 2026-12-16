@@ -87,27 +87,28 @@ class AvailabilityService
 
             $inicioSlot = date('H:i', $ts);
             $fimSlot = date('H:i', $ts + ($duracao * 60));
+            $disponivel = true;
 
             // Intervalo de almoco/descanso
             if ($almocoInicio && $almocoFim && self::overlap($inicioSlot, $fimSlot, substr($almocoInicio, 0, 5), substr($almocoFim, 0, 5))) {
-                continue;
+                $disponivel = false;
             }
 
-            $conflito = false;
-            foreach ($existentes as $existente) {
-                if (self::overlap($inicioSlot, $fimSlot, substr((string) $existente['hora_inicio'], 0, 5), substr((string) $existente['hora_fim'], 0, 5))) {
-                    $conflito = true;
-                    break;
+            if ($disponivel) {
+                foreach ($existentes as $existente) {
+                    if (self::overlap($inicioSlot, $fimSlot, substr((string) $existente['hora_inicio'], 0, 5), substr((string) $existente['hora_fim'], 0, 5))) {
+                        $disponivel = false;
+                        break;
+                    }
                 }
             }
-            if ($conflito) {
-                continue;
-            }
 
-            $slots[] = ['hora' => $inicioSlot, 'fim' => $fimSlot];
+            $slots[] = ['hora' => $inicioSlot, 'fim' => $fimSlot, 'disponivel' => $disponivel];
         }
 
-        return ['ok' => true, 'slots' => $slots, 'motivo' => $slots === [] ? 'Nenhum horario livre nesta data.' : ''];
+        $livres = count(array_filter($slots, static fn (array $slot): bool => $slot['disponivel']));
+
+        return ['ok' => true, 'slots' => $slots, 'motivo' => $livres === 0 ? 'Nenhum horario livre nesta data.' : ''];
     }
 
     /**

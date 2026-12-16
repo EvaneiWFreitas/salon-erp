@@ -126,6 +126,8 @@ Router::get('/admin/compras/{id}', 'CompraController@show', ['auth', 'permission
 Router::get('/admin/financeiro', 'FinanceiroController@index', ['auth', 'permission:financeiro.ver']);
 Router::get('/admin/financeiro/receber', 'FinanceiroController@receber', ['auth', 'permission:financeiro.ver']);
 Router::post('/admin/financeiro/receber/{id}/pagar', 'FinanceiroController@pagarReceber', ['auth', 'permission:financeiro.gerenciar']);
+Router::get('/admin/financeiro/receber/{id}/detalhes', 'FinanceiroController@receberDetalhes', ['auth', 'permission:financeiro.ver']);
+Router::post('/admin/financeiro/receber/{id}/excluir', 'FinanceiroController@excluirReceber', ['auth', 'permission:financeiro.gerenciar']);
 Router::get('/admin/financeiro/pagar', 'FinanceiroController@pagar', ['auth', 'permission:financeiro.ver']);
 Router::get('/admin/financeiro/pagar/nova', 'FinanceiroController@novaConta', ['auth', 'permission:financeiro.gerenciar']);
 Router::post('/admin/financeiro/pagar', 'FinanceiroController@storeConta', ['auth', 'permission:financeiro.gerenciar']);
@@ -140,6 +142,8 @@ Router::post('/admin/financeiro/caixa/fechar', 'FinanceiroController@fecharCaixa
 Router::get('/admin/financeiro/caixa/{id}/detalhes', 'FinanceiroController@caixaDetalhes', ['auth', 'permission:financeiro.ver']);
 Router::post('/admin/financeiro/caixa/{id}/excluir', 'FinanceiroController@excluirCaixa', ['auth', 'permission:financeiro.gerenciar']);
 Router::get('/admin/financeiro/fluxo', 'FinanceiroController@fluxo', ['auth', 'permission:financeiro.ver']);
+Router::get('/admin/financeiro/fluxo/pagamento/{id}/detalhes', 'FinanceiroController@pagamentoDetalhes', ['auth', 'permission:financeiro.ver']);
+Router::post('/admin/financeiro/fluxo/pagamento/{id}/excluir', 'FinanceiroController@excluirPagamento', ['auth', 'permission:financeiro.gerenciar']);
 
 // ============================ COMISSOES ============================
 Router::get('/admin/comissoes', 'ComissaoController@index', ['auth', 'permission:comissoes.ver']);
@@ -193,4 +197,14 @@ Router::get('/admin/site', 'ConteudoController@index', ['auth', 'permission:site
 Router::post('/admin/site/depoimentos', 'ConteudoController@storeDepoimento', ['auth', 'permission:site.gerenciar']);
 Router::post('/admin/site/depoimentos/{id}/excluir', 'ConteudoController@deleteDepoimento', ['auth', 'permission:site.gerenciar']);
 Router::post('/admin/site/galeria', 'ConteudoController@uploadGaleria', ['auth', 'permission:site.gerenciar']);
+Router::get('/admin/site/galeria', 'ConteudoController@galeria', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/galeria/{id}', 'ConteudoController@updateGaleria', ['auth', 'permission:site.gerenciar']);
 Router::post('/admin/site/galeria/{id}/excluir', 'ConteudoController@deleteGaleria', ['auth', 'permission:site.gerenciar']);
+Router::get('/admin/site/carrossel', 'ConteudoController@carrossel', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/carrossel', 'ConteudoController@storeCarrossel', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/carrossel/{id}', 'ConteudoController@updateCarrossel', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/carrossel/{id}/excluir', 'ConteudoController@deleteCarrossel', ['auth', 'permission:site.gerenciar']);
+Router::get('/admin/site/fundos', 'ConteudoController@fundos', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/fundos', 'ConteudoController@storeFundo', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/fundos/{id}', 'ConteudoController@updateFundo', ['auth', 'permission:site.gerenciar']);
+Router::post('/admin/site/fundos/{id}/excluir', 'ConteudoController@deleteFundo', ['auth', 'permission:site.gerenciar']);

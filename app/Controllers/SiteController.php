@@ -25,6 +25,8 @@ class SiteController extends Controller
         $profissionais = $this->profissionaisComServicos();
         $depoimentos = Database::fetchAll('SELECT * FROM depoimentos WHERE aprovado = 1 ORDER BY created_at DESC LIMIT 6');
         $galeria = Database::fetchAll('SELECT * FROM galeria WHERE ativo = 1 ORDER BY ordem, id');
+        $carrossel = Database::fetchAll('SELECT * FROM carrossel WHERE ativo = 1 ORDER BY ordem, id');
+        $heroFundos = Database::fetchAll('SELECT * FROM hero_backgrounds WHERE ativo = 1 ORDER BY ordem, id');
         $horarios = Database::fetchAll('SELECT * FROM horarios_funcionamento ORDER BY dia_semana');
 
         $this->view('site/home', [
@@ -34,6 +36,8 @@ class SiteController extends Controller
             'profissionais' => $profissionais,
             'depoimentos' => $depoimentos,
             'galeria' => $galeria,
+            'carrossel' => $carrossel,
+            'heroFundos' => $heroFundos,
             'horarios' => $horarios,
         ], 'site');
     }

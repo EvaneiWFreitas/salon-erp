@@ -117,7 +117,8 @@ public function categorias(): void
 
         // Confere se o horario realmente esta disponivel
         $disponibilidade = AvailabilityService::slots((int) $profissional['id'], (int) $servico['id'], $dataAgendamento);
-        $horariosValidos = array_column($disponibilidade['slots'] ?? [], 'hora');
+        $slotsLivres = array_filter($disponibilidade['slots'] ?? [], static fn (array $slot): bool => (bool) ($slot['disponivel'] ?? true));
+        $horariosValidos = array_column($slotsLivres, 'hora');
         if (!in_array($horaInicio, $horariosValidos, true)) {
             $this->json(['ok' => false, 'message' => $disponibilidade['motivo'] ?: 'Horario indisponivel. Escolha outro.'], 422);
         }

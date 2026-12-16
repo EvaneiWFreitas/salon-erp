@@ -71,6 +71,7 @@ $formas = ['dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'credito' => 'Cartao de cre
                         <th>Origem / Categoria</th>
                         <th>Forma</th>
                         <th class="text-end">Valor</th>
+                        <th class="text-end">Acoes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -85,6 +86,22 @@ $formas = ['dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'credito' => 'Cartao de cre
                         <td class="text-end fw-semibold <?= $entrada ? 'text-success' : 'text-danger' ?>">
                             <?= $entrada ? '+' : '-' ?> <?= money($m['valor']) ?>
                         </td>
+                        <td class="text-end text-nowrap">
+                            <?php if ($entrada): ?>
+                                <button type="button" class="btn btn-sm btn-icon btn-outline-primary" title="Visualizar"
+                                        data-bs-toggle="modal" data-bs-target="#modalVerPagamento" data-pagamento-id="<?= (int) $m['id'] ?>">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                                <?php if (can('financeiro.gerenciar')): ?>
+                                    <form method="post" action="<?= url('admin/financeiro/fluxo/pagamento/' . $m['id'] . '/excluir') ?>" class="d-inline" data-confirm="Excluir este pagamento de <?= money($m['valor']) ?>? A conta ou venda vinculada voltara a ficar pendente.">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                <?php endif; ?>
+                            <?php else: ?>
+                                <span class="text-muted-2">—</span>
+                            <?php endif; ?>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -93,3 +110,68 @@ $formas = ['dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'credito' => 'Cartao de cre
         <?php if (!$movimentos): ?><div class="text-muted-2 py-3 text-center">Nenhuma movimentacao no periodo.</div><?php endif; ?>
     </div>
 </div>
+
+<div class="modal fade" id="modalVerPagamento" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Pagamento <span id="verPagId"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" id="verPagErro"></div>
+                <dl class="row detail-list mb-0">
+                    <dt class="col-5">Data</dt><dd class="col-7" id="verPagData">—</dd>
+                    <dt class="col-5">Valor</dt><dd class="col-7" id="verPagValor">—</dd>
+                    <dt class="col-5">Forma</dt><dd class="col-7" id="verPagForma">—</dd>
+                    <dt class="col-5">Descricao</dt><dd class="col-7" id="verPagDescricao">—</dd>
+                    <dt class="col-5">Cliente</dt><dd class="col-7" id="verPagCliente">—</dd>
+                    <dt class="col-5">Atendimento</dt><dd class="col-7" id="verPagAtendimento">—</dd>
+                    <dt class="col-5">Conta a receber</dt><dd class="col-7" id="verPagConta">—</dd>
+                    <dt class="col-5">Venda</dt><dd class="col-7" id="verPagVenda">—</dd>
+                    <dt class="col-5">Usuario</dt><dd class="col-7" id="verPagUsuario">—</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('modalVerPagamento');
+    if (!modal) return;
+
+    const base = <?= json_encode(url('admin/financeiro/fluxo/pagamento')) ?>;
+    const setText = function (id, valor) {
+        document.getElementById(id).textContent = valor;
+    };
+
+    modal.addEventListener('show.bs.modal', async function (event) {
+        const id = event.relatedTarget.getAttribute('data-pagamento-id');
+        setText('verPagId', '#' + id);
+        document.getElementById('verPagErro').classList.add('d-none');
+
+        const res = await Salon.request(base + '/' + id + '/detalhes');
+        if (!res.ok || !res.data.ok) {
+            const erro = document.getElementById('verPagErro');
+            erro.textContent = (res.data && res.data.message) || 'Nao foi possivel carregar os detalhes.';
+            erro.classList.remove('d-none');
+            return;
+        }
+
+        const p = res.data.pagamento;
+        setText('verPagData', p.data);
+        setText('verPagValor', p.valor);
+        setText('verPagForma', p.forma);
+        setText('verPagDescricao', p.descricao);
+        setText('verPagCliente', p.cliente);
+        setText('verPagAtendimento', p.atendimento);
+        setText('verPagConta', p.conta);
+        setText('verPagVenda', p.venda);
+        setText('verPagUsuario', p.usuario);
+    });
+});
+</script>

@@ -41,7 +41,8 @@ class FinanceiroController extends Controller
         }
 
         $contas = Database::fetchAll(
-            'SELECT cr.*, c.nome AS cliente_nome
+            'SELECT cr.*, c.nome AS cliente_nome,
+                    (SELECT COUNT(*) FROM pagamentos p WHERE p.conta_receber_id = cr.id) AS pagamentos_count
                FROM contas_receber cr
                LEFT JOIN clientes c ON c.id = cr.cliente_id'
             . ($where !== [] ? ' WHERE ' . implode(' AND ', $where) : '') . '
@@ -63,6 +64,82 @@ class FinanceiroController extends Controller
             'filtros' => ['status' => $status, 'inicio' => $inicio, 'fim' => $fim],
             'resumo' => $resumo,
         ], 'admin');
+    }
+
+    public function receberDetalhes(string $id): void
+    {
+        $conta = Database::fetch(
+            'SELECT cr.*, c.nome AS cliente_nome
+               FROM contas_receber cr
+               LEFT JOIN clientes c ON c.id = cr.cliente_id
+              WHERE cr.id = ?',
+            [(int) $id]
+        );
+        if (!$conta) {
+            $this->json(['ok' => false, 'message' => 'Conta nao encontrada.'], 404);
+        }
+
+        $pagamentos = Database::fetchAll(
+            'SELECT p.*, u.nome AS usuario_nome
+               FROM pagamentos p
+               LEFT JOIN usuarios u ON u.id = p.usuario_id
+              WHERE p.conta_receber_id = ?
+              ORDER BY p.id',
+            [(int) $id]
+        );
+        $totalPago = 0.0;
+        foreach ($pagamentos as $p) {
+            $totalPago += (float) $p['valor'];
+        }
+
+        $formas = [
+            'dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'credito' => 'Cartao de credito',
+            'debito' => 'Cartao de debito', 'transferencia' => 'Transferencia', 'outro' => 'Outro',
+        ];
+
+        $this->json([
+            'ok' => true,
+            'conta' => [
+                'id' => (int) $conta['id'],
+                'descricao' => $conta['descricao'],
+                'cliente' => $conta['cliente_nome'] ?: 'Consumidor final',
+                'vencimento' => date_br($conta['vencimento']),
+                'vencida' => $conta['status'] === 'pendente' && $conta['vencimento'] < date('Y-m-d'),
+                'valor' => money($conta['valor']),
+                'status' => $conta['status'],
+                'pago_em' => $conta['pago_em'] ? datetime_br($conta['pago_em']) : '—',
+                'atendimento' => $conta['atendimento_id'] ? '#' . $conta['atendimento_id'] : '—',
+                'venda' => $conta['venda_id'] ? '#' . $conta['venda_id'] : '—',
+                'total_pago' => money($totalPago),
+                'criado_em' => datetime_br($conta['created_at']),
+            ],
+            'pagamentos' => array_map(static fn (array $p): array => [
+                'data' => datetime_br($p['data']),
+                'valor' => money($p['valor']),
+                'forma' => $formas[$p['forma_pagamento']] ?? ucfirst((string) $p['forma_pagamento']),
+                'usuario' => $p['usuario_nome'] ?: 'Sistema',
+            ], $pagamentos),
+        ]);
+    }
+
+    public function excluirReceber(string $id): void
+    {
+        $conta = Database::fetch('SELECT * FROM contas_receber WHERE id = ?', [(int) $id]);
+        if (!$conta) {
+            flash('danger', 'Conta nao encontrada.');
+            $this->redirect('admin/financeiro/receber');
+        }
+
+        $pagamentos = (int) Database::fetchColumn('SELECT COUNT(*) FROM pagamentos WHERE conta_receber_id = ?', [(int) $id]);
+        if ($conta['status'] === 'paga' || $pagamentos > 0) {
+            flash('warning', 'Esta conta possui pagamento vinculado. Exclua antes o pagamento no Fluxo de Caixa para reverte-la.');
+            $this->back();
+        }
+
+        Database::delete('contas_receber', 'id = ?', [(int) $id]);
+        Audit::log('excluir', 'financeiro', 'Conta a receber #' . $id . ' excluida');
+        flash('success', 'Conta a receber excluida.');
+        $this->back();
     }
 
     public function pagarReceber(string $id): void
@@ -571,6 +648,78 @@ class FinanceiroController extends Controller
             'totalSaidas' => $totalSaidas,
             'saldo' => $totalEntradas - $totalSaidas,
         ], 'admin');
+    }
+
+    public function pagamentoDetalhes(string $id): void
+    {
+        $pagamento = Database::fetch(
+            'SELECT p.*, u.nome AS usuario_nome,
+                    c.nome AS cliente_nome,
+                    cr.status AS conta_status,
+                    v.status AS venda_status
+               FROM pagamentos p
+               LEFT JOIN usuarios u ON u.id = p.usuario_id
+               LEFT JOIN atendimentos at ON at.id = p.atendimento_id
+               LEFT JOIN clientes c ON c.id = at.cliente_id
+               LEFT JOIN contas_receber cr ON cr.id = p.conta_receber_id
+               LEFT JOIN vendas v ON v.id = p.venda_id
+              WHERE p.id = ?',
+            [(int) $id]
+        );
+        if (!$pagamento) {
+            $this->json(['ok' => false, 'message' => 'Pagamento nao encontrado.'], 404);
+        }
+
+        $formas = [
+            'dinheiro' => 'Dinheiro', 'pix' => 'PIX', 'credito' => 'Cartao de credito',
+            'debito' => 'Cartao de debito', 'transferencia' => 'Transferencia', 'outro' => 'Outro',
+        ];
+
+        $this->json([
+            'ok' => true,
+            'pagamento' => [
+                'id' => (int) $pagamento['id'],
+                'data' => datetime_br($pagamento['data']),
+                'valor' => money($pagamento['valor']),
+                'forma' => $formas[$pagamento['forma_pagamento']] ?? ucfirst((string) $pagamento['forma_pagamento']),
+                'descricao' => $pagamento['venda_id'] !== null ? 'Venda de produtos' : 'Atendimento / servico',
+                'cliente' => $pagamento['cliente_nome'] ?: 'Consumidor final',
+                'usuario' => $pagamento['usuario_nome'] ?: 'Sistema',
+                'atendimento' => $pagamento['atendimento_id'] ? '#' . $pagamento['atendimento_id'] : '—',
+                'conta' => $pagamento['conta_receber_id'] ? '#' . $pagamento['conta_receber_id'] . ' (' . ($pagamento['conta_status'] ?? '—') . ')' : '—',
+                'venda' => $pagamento['venda_id'] ? '#' . $pagamento['venda_id'] . ' (' . ($pagamento['venda_status'] ?? '—') . ')' : '—',
+            ],
+        ]);
+    }
+
+    public function excluirPagamento(string $id): void
+    {
+        $pagamento = Database::fetch('SELECT * FROM pagamentos WHERE id = ?', [(int) $id]);
+        if (!$pagamento) {
+            flash('danger', 'Pagamento nao encontrado.');
+            $this->redirect('admin/financeiro/fluxo');
+        }
+
+        Database::transaction(function () use ($pagamento) {
+            Database::delete('pagamentos', 'id = ?', [(int) $pagamento['id']]);
+
+            if (!empty($pagamento['conta_receber_id'])) {
+                Database::update('contas_receber', [
+                    'status' => 'pendente',
+                    'pago_em' => null,
+                ], "id = :id AND status = 'paga'", ['id' => (int) $pagamento['conta_receber_id']]);
+            }
+
+            if (!empty($pagamento['venda_id'])) {
+                Database::update('vendas', [
+                    'status' => 'pendente',
+                ], "id = :id AND status = 'paga'", ['id' => (int) $pagamento['venda_id']]);
+            }
+        });
+
+        Audit::log('excluir', 'financeiro', 'Pagamento #' . $id . ' excluido do fluxo de caixa');
+        flash('success', 'Pagamento excluido. Conta/venda vinculada voltou a pendente.');
+        $this->back();
     }
 
     private function periodoResumo(string $inicio, string $fim): string

@@ -70,7 +70,13 @@ if (!function_exists('url')) {
 if (!function_exists('asset')) {
     function asset(string $path): string
     {
-        return url('assets/' . ltrim($path, '/'));
+        $relative = 'assets/' . ltrim($path, '/');
+        $url = url($relative);
+        $file = BASE_PATH . '/public/' . $relative;
+        if (is_file($file)) {
+            $url .= '?v=' . filemtime($file);
+        }
+        return $url;
     }
 }
 

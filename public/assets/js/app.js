@@ -122,6 +122,82 @@
             });
         });
 
+        // Lightbox da galeria
+        const lightbox = document.querySelector('[data-lightbox-root]');
+        if (lightbox) {
+            const lightboxImg = lightbox.querySelector('[data-lightbox-img]');
+            const lightboxCaption = lightbox.querySelector('[data-lightbox-caption]');
+            const lightboxCount = lightbox.querySelector('[data-lightbox-count]');
+            const items = Array.from(document.querySelectorAll('[data-lightbox]'));
+            let current = 0;
+
+            const render = (index) => {
+                current = (index + items.length) % items.length;
+                const item = items[current];
+                const caption = item.getAttribute('data-lightbox-caption') || '';
+                lightboxImg.src = item.getAttribute('href');
+                lightboxImg.alt = caption || 'Imagem da galeria';
+                lightboxCaption.textContent = caption;
+                lightboxCaption.hidden = caption === '';
+                lightboxCount.textContent = (current + 1) + ' / ' + items.length;
+            };
+            const open = (index) => {
+                render(index);
+                lightbox.classList.add('open');
+                lightbox.setAttribute('aria-hidden', 'false');
+                document.body.style.overflow = 'hidden';
+                lightbox.querySelector('[data-lightbox-close]').focus();
+            };
+            const close = () => {
+                lightbox.classList.remove('open');
+                lightbox.setAttribute('aria-hidden', 'true');
+                document.body.style.overflow = '';
+                if (items[current]) items[current].focus();
+            };
+
+            items.forEach((item, index) => {
+                item.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    open(index);
+                });
+            });
+
+            lightbox.addEventListener('click', (event) => {
+                if (event.target.closest('[data-lightbox-close]') || event.target === lightbox) {
+                    close();
+                } else if (event.target.closest('[data-lightbox-prev]')) {
+                    render(current - 1);
+                } else if (event.target.closest('[data-lightbox-next]')) {
+                    render(current + 1);
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (!lightbox.classList.contains('open')) return;
+                if (event.key === 'Escape') {
+                    close();
+                } else if (event.key === 'ArrowLeft') {
+                    render(current - 1);
+                } else if (event.key === 'ArrowRight') {
+                    render(current + 1);
+                }
+            });
+        }
+
+        // Fundo do hero: alterna as imagens de fundo quando ha mais de uma
+        const heroBg = document.querySelector('[data-hero-bg]');
+        if (heroBg) {
+            const slides = Array.from(heroBg.querySelectorAll('.hero-bg-slide'));
+            if (slides.length > 1) {
+                let index = 0;
+                window.setInterval(() => {
+                    slides[index].classList.remove('active');
+                    index = (index + 1) % slides.length;
+                    slides[index].classList.add('active');
+                }, 6000);
+            }
+        }
+
         // Atualiza resumo de vendas no PDV
         const vendaForm = document.querySelector('[data-venda-form]');
         if (vendaForm) {

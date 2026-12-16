@@ -130,8 +130,17 @@ $logoMenu = (string) setting('salon_logo', '');
                 </a>
             <?php endif; ?>
             <?php if (can('site.gerenciar')): ?>
-                <a class="sidebar-link <?= $isActive(['/admin/site']) ? 'active' : '' ?>" href="<?= url('admin/site') ?>">
+                <a class="sidebar-link <?= $isActive(['/admin/site']) && !$isActive(['/admin/site/carrossel']) && !$isActive(['/admin/site/galeria']) && !$isActive(['/admin/site/fundos']) ? 'active' : '' ?>" href="<?= url('admin/site') ?>">
                     <i class="bi bi-window-desktop"></i> Conteudo do Site
+                </a>
+                <a class="sidebar-link <?= $isActive(['/admin/site/carrossel']) ? 'active' : '' ?>" href="<?= url('admin/site/carrossel') ?>">
+                    <i class="bi bi-images"></i> Carrossel
+                </a>
+                <a class="sidebar-link <?= $isActive(['/admin/site/fundos']) ? 'active' : '' ?>" href="<?= url('admin/site/fundos') ?>">
+                    <i class="bi bi-easel"></i> Imagens de Fundo
+                </a>
+                <a class="sidebar-link <?= $isActive(['/admin/site/galeria']) ? 'active' : '' ?>" href="<?= url('admin/site/galeria') ?>">
+                    <i class="bi bi-image"></i> Galeria
                 </a>
             <?php endif; ?>
             <?php if (can('configuracoes.ver')): ?>

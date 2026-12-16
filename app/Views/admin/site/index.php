@@ -1,15 +1,14 @@
-<?php ?>
+﻿<?php ?>
 <div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-2">
     <div>
         <h1>Conteudo do site</h1>
-        <div class="page-sub">Depoimentos e galeria exibidos na pagina publica.</div>
+        <div class="page-sub">Depoimentos exibidos na pagina publica. Galeria, carrossel e imagens de fundo tem paginas proprias no menu.</div>
     </div>
     <a href="<?= url('') ?>" target="_blank" rel="noopener" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i> Ver site</a>
 </div>
 
 <ul class="nav nav-tabs nav-tabs-soft mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-depoimentos" type="button">Depoimentos</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-galeria" type="button">Galeria</button></li>
 </ul>
 
 <div class="tab-content">
@@ -88,72 +87,6 @@
                             </div>
                         <?php endforeach; ?>
                         <?php if (!$depoimentos): ?><div class="text-muted-2 py-3 text-center">Nenhum depoimento cadastrado.</div><?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="tab-pane fade" id="tab-galeria">
-        <div class="row g-3">
-            <div class="col-lg-4">
-                <div class="card-soft">
-                    <div class="card-header"><i class="bi bi-image me-2"></i>Enviar imagem</div>
-                    <div class="card-body">
-                        <?php if (can('site.gerenciar')): ?>
-                            <form method="post" action="<?= url('admin/site/galeria') ?>" enctype="multipart/form-data">
-                                <?= csrf_field() ?>
-                                <div class="mb-3">
-                                    <label class="form-label" for="imagem">Imagem *</label>
-                                    <input type="file" class="form-control" id="imagem" name="imagem" accept="image/*" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label" for="titulo">Titulo</label>
-                                    <input type="text" class="form-control" id="titulo" name="titulo" maxlength="120">
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label" for="ordem">Ordem</label>
-                                    <input type="number" class="form-control" id="ordem" name="ordem" value="0">
-                                </div>
-                                <div class="form-check form-switch mb-3">
-                                    <input class="form-check-input" type="checkbox" role="switch" id="ativo" name="ativo" value="1" checked>
-                                    <label class="form-check-label" for="ativo">Visivel no site</label>
-                                </div>
-                                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-upload me-1"></i> Enviar imagem</button>
-                            </form>
-                        <?php else: ?>
-                            <div class="text-muted-2">Voce nao tem permissao para gerenciar a galeria.</div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-8">
-                <div class="card-soft">
-                    <div class="card-header">Imagens da galeria</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <?php foreach ($galeria as $g): ?>
-                                <div class="col-sm-6 col-xl-4">
-                                    <div class="border rounded-3 overflow-hidden h-100">
-                                        <img src="<?= e(upload_url($g['imagem'])) ?>" alt="<?= e($g['titulo'] ?: '') ?>" style="width:100%;height:140px;object-fit:cover">
-                                        <div class="p-2">
-                                            <div class="fw-semibold" style="font-size:.85rem"><?= e($g['titulo'] ?: 'Sem titulo') ?></div>
-                                            <div class="d-flex justify-content-between align-items-center mt-1">
-                                                <span class="badge <?= (int) $g['ativo'] === 1 ? 'bg-success' : 'bg-secondary' ?>"><?= (int) $g['ativo'] === 1 ? 'Ativo' : 'Oculto' ?></span>
-                                                <?php if (can('site.gerenciar')): ?>
-                                                    <form method="post" action="<?= url('admin/site/galeria/' . $g['id'] . '/excluir') ?>" data-confirm="Excluir esta imagem?">
-                                                        <?= csrf_field() ?>
-                                                        <button type="submit" class="btn btn-sm btn-icon btn-outline-danger"><i class="bi bi-trash"></i></button>
-                                                    </form>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                        <?php if (!$galeria): ?><div class="text-muted-2 py-3 text-center">Nenhuma imagem na galeria.</div><?php endif; ?>
                     </div>
                 </div>
             </div>

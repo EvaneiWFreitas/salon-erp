@@ -23,7 +23,8 @@
         profissionalId: 0,
         profissional: null,
         data: '',
-        hora: ''
+        hora: '',
+        dataAutoSugerida: false
     };
 
     const el = (sel) => root.querySelector(sel);
@@ -32,6 +33,9 @@
 
     function showStep(step) {
         state.step = step;
+        if (step === 3) {
+            ensureDataSelecionada();
+        }
         els('[data-pane]').forEach((pane) => {
             pane.classList.toggle('active', Number(pane.dataset.pane) === step);
         });
@@ -67,7 +71,9 @@
     function buildSummary() {
         const rows = [];
         if (state.servico) {
-            rows.push(['Servico', state.servico.nome + ' - ' + Salon.money(state.servico.preco)]);
+            rows.push(['Servico', state.servico.nome]);
+            if (state.servico.duracao_minutos) rows.push(['Duracao', state.servico.duracao_minutos + ' min']);
+            rows.push(['Valor', Salon.money(state.servico.preco)]);
         }
         if (state.profissional) rows.push(['Profissional', state.profissional.nome]);
         if (state.data) rows.push(['Data', formatDate(state.data)]);
@@ -92,7 +98,35 @@
     function formatDate(iso) {
         if (!iso) return '';
         const parts = iso.split('-');
-        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : iso;
+        if (parts.length !== 3) return iso;
+        const data = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const semana = ['domingo', 'segunda-feira', 'terca-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sabado'];
+        const label = parts[2] + '/' + parts[1] + '/' + parts[0];
+        return isNaN(data.getTime()) ? label : label + ' (' + semana[data.getDay()] + ')';
+    }
+
+    function localIso(date) {
+        const ano = date.getFullYear();
+        const mes = String(date.getMonth() + 1).padStart(2, '0');
+        const dia = String(date.getDate()).padStart(2, '0');
+        return ano + '-' + mes + '-' + dia;
+    }
+
+    function proximoDia(iso) {
+        const partes = iso.split('-');
+        const data = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+        data.setDate(data.getDate() + 1);
+        return localIso(data);
+    }
+
+    function ensureDataSelecionada() {
+        const input = el('input[name="data"]');
+        if (!input || state.data) return;
+        const amanha = new Date();
+        amanha.setDate(amanha.getDate() + 1);
+        state.data = localIso(amanha);
+        state.dataAutoSugerida = true;
+        input.value = state.data;
     }
 
     async function loadCategorias() {
@@ -197,41 +231,122 @@
         }
     }
 
-    async function loadSlots() {
-        const grid = el('[data-slots]');
-        if (!grid) return;
-        if (!state.servicoId || !state.profissionalId || !state.data) {
-            grid.innerHTML = '<div class="text-muted-2">Selecione o profissional e a data para ver os horarios.</div>';
+    const PERIODOS = [
+        { nome: 'Manha', icone: 'bi-sunrise', de: 0, ate: 12 },
+        { nome: 'Tarde', icone: 'bi-sun', de: 12, ate: 18 },
+        { nome: 'Noite', icone: 'bi-moon-stars', de: 18, ate: 24 }
+    ];
+
+    function minutos(hora) {
+        const partes = String(hora).split(':');
+        return (Number(partes[0]) || 0) * 60 + (Number(partes[1]) || 0);
+    }
+
+    function slotsLoading(mensagem) {
+        const panel = el('[data-slots]');
+        if (!panel) return;
+        const legend = el('[data-slot-legend]');
+        if (legend) legend.textContent = '';
+        panel.innerHTML = '<div class="slots-empty is-loading"><span class="spinner-border spinner-border-sm"></span><span>' + escapeHtml(mensagem) + '</span></div>';
+    }
+
+    function renderSlots(slots, motivo) {
+        const panel = el('[data-slots]');
+        const legend = el('[data-slot-legend]');
+        if (!panel) return;
+        if (!slots.length) {
+            if (legend) legend.textContent = '';
+            panel.innerHTML = '<div class="slots-empty"><i class="bi bi-calendar-x"></i><span>' + escapeHtml(motivo || 'Nenhum horario disponivel nesta data.') + '</span></div>';
             return;
         }
-        grid.innerHTML = '<div class="text-muted-2">Verificando disponibilidade...</div>';
-        const body = new URLSearchParams({ servico_id: state.servicoId, profissional_id: state.profissionalId, data: state.data, _token: csrf });
+        const livres = slots.filter((s) => s.disponivel !== false);
+        let html = '<div class="slots-summary">';
+        html += '<span class="slots-count"><i class="bi bi-check2-circle"></i>' + livres.length + (livres.length === 1 ? ' horario livre' : ' horarios livres') + '</span>';
+        if (livres.length < slots.length) {
+            html += '<span class="slots-blocked-count"><i class="bi bi-lock"></i>' + (slots.length - livres.length) + ' indisponiveis</span>';
+        }
+        html += '</div>';
+
+        PERIODOS.forEach((periodo) => {
+            const doPeriodo = slots.filter((s) => {
+                const min = minutos(s.hora);
+                return min >= periodo.de * 60 && min < periodo.ate * 60;
+            });
+            if (!doPeriodo.length) return;
+            html += '<div class="slot-group"><div class="slot-group-title"><i class="bi ' + periodo.icone + '"></i> ' + periodo.nome + '</div><div class="slot-grid">';
+            doPeriodo.forEach((s) => {
+                const livre = s.disponivel !== false;
+                html += '<button type="button" class="slot' + (livre ? '' : ' disabled') + '" data-slot="' + s.hora + '"' +
+                    (livre ? '' : ' disabled aria-disabled="true"') +
+                    ' title="' + (livre ? 'Selecionar ' + s.hora : 'Horario indisponivel') + '">' +
+                    '<span>' + s.hora + '</span>' +
+                    (livre ? '' : '<i class="bi bi-lock"></i>') +
+                    '</button>';
+            });
+            html += '</div></div>';
+        });
+
+        panel.innerHTML = html;
+        if (legend) {
+            legend.textContent = livres.length + (livres.length === 1 ? ' livre' : ' livres');
+        }
+        panel.querySelectorAll('.slot:not(.disabled)').forEach((slot) => {
+            slot.addEventListener('click', () => {
+                panel.querySelectorAll('.slot').forEach((s) => s.classList.remove('selected'));
+                slot.classList.add('selected');
+                state.hora = slot.dataset.slot;
+                const summary = el('[data-summary]');
+                if (summary) summary.innerHTML = buildSummary();
+            });
+        });
+    }
+
+    async function fetchSlots(data) {
+        const body = new URLSearchParams({ servico_id: state.servicoId, profissional_id: state.profissionalId, data, _token: csrf });
+        const response = await fetch(endpoints.horarios, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
+            body
+        });
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+        return response.json();
+    }
+
+    function temHorarioLivre(resultado) {
+        return (resultado.slots || []).some((s) => s.disponivel !== false);
+    }
+
+    async function loadSlots() {
+        const panel = el('[data-slots]');
+        if (!panel) return;
+        if (!state.servicoId || !state.profissionalId || !state.data) {
+            panel.innerHTML = '<div class="slots-empty"><i class="bi bi-info-circle"></i><span>Selecione o profissional e a data para ver os horarios.</span></div>';
+            return;
+        }
+        const autoBusca = state.dataAutoSugerida;
+        state.dataAutoSugerida = false;
+        slotsLoading('Verificando disponibilidade...');
         try {
-            const response = await fetch(endpoints.horarios, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrf, 'Content-Type': 'application/x-www-form-urlencoded' },
-                body
-            });
-            const data = await response.json();
-            const slots = data.slots || [];
-            if (!slots.length) {
-                grid.innerHTML = '<div class="empty-state w-100"><i class="bi bi-calendar-x"></i>' + escapeHtml(data.motivo || 'Nenhum horario disponivel nesta data.') + '</div>';
-                return;
+            let data = state.data;
+            let resultado = await fetchSlots(data);
+            let tentativas = 0;
+            while (autoBusca && tentativas < 14 && !temHorarioLivre(resultado)) {
+                data = proximoDia(data);
+                tentativas++;
+                resultado = await fetchSlots(data);
             }
-            grid.innerHTML = slots.map((s) =>
-                '<div class="slot ' + (s.disponivel === false ? 'disabled' : '') + '" data-slot="' + s.hora + '">' + s.hora + '</div>'
-            ).join('');
-            grid.querySelectorAll('.slot:not(.disabled)').forEach((slot) => {
-                slot.addEventListener('click', () => {
-                    grid.querySelectorAll('.slot').forEach((s) => s.classList.remove('selected'));
-                    slot.classList.add('selected');
-                    state.hora = slot.dataset.slot;
-                    const summary = el('[data-summary]');
-                    if (summary) summary.innerHTML = buildSummary();
-                });
-            });
+            if (autoBusca && data !== state.data) {
+                state.data = data;
+                const input = el('input[name="data"]');
+                if (input) input.value = data;
+                const summary = el('[data-summary]');
+                if (summary) summary.innerHTML = buildSummary();
+            }
+            renderSlots(resultado.slots || [], resultado.motivo || '');
         } catch (e) {
-            grid.innerHTML = '<div class="text-danger">Erro ao consultar horarios. Tente novamente.</div>';
+            panel.innerHTML = '<div class="slots-empty is-error"><i class="bi bi-exclamation-triangle"></i><span>Erro ao consultar horarios. Tente novamente.</span></div>';
         }
     }
 
@@ -273,12 +388,20 @@
         loadServicos();
     });
 
-    el('input[name="data"]')?.addEventListener('change', (event) => {
-        state.data = event.target.value;
+    function onDataChange(event) {
+        const valor = event.target.value;
+        if (valor === state.data) return;
+        state.data = valor;
+        state.dataAutoSugerida = false;
         state.hora = '';
         const summary = el('[data-summary]');
         if (summary) summary.innerHTML = buildSummary();
-    });
+        if (state.step === 3) loadSlots();
+    }
+
+    const dataInputEl = el('input[name="data"]');
+    dataInputEl?.addEventListener('change', onDataChange);
+    dataInputEl?.addEventListener('input', onDataChange);
 
     el('form[data-booking-form]')?.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -328,10 +451,9 @@
     const hoje = new Date();
     const max = new Date();
     max.setDate(max.getDate() + 60);
-    const dataInput = el('input[name="data"]');
-    if (dataInput) {
-        dataInput.min = hoje.toISOString().slice(0, 10);
-        dataInput.max = max.toISOString().slice(0, 10);
+    if (dataInputEl) {
+        dataInputEl.min = localIso(hoje);
+        dataInputEl.max = localIso(max);
     }
 
     loadCategorias();
